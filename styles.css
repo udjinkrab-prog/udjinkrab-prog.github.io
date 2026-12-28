@@ -131,7 +131,7 @@ code, pre, textarea.mono { font-family: var(--font-mono); }
   white-space: nowrap;
 }
 .btn:hover { text-decoration: none; }
-.btn:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+.btn:focus-visible, .tab:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
@@ -621,7 +621,7 @@ details.faq-item .faq-body {
   gap: 10px 20px;
   font-size: 13.5px;
 }
-.meta-card strong { color: var(--text-primary); display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; color: var(--text-muted); }
+.meta-card strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; color: var(--text-muted); }
 .legal-body h2 {
   font-size: 1.2rem;
   margin-top: 32px;
@@ -641,8 +641,10 @@ details.faq-item .faq-body {
   .scanner-left { border-right: none; border-bottom: 1px solid var(--border-default); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .nav-links { display: none; }
+}
+@media (max-width: 768px) {
   .grid-2, .grid-3, .metrics-strip, .meta-card { grid-template-columns: 1fr; }
   .section { padding: 52px 0; }
   .hero { padding: 56px 0 48px; }
