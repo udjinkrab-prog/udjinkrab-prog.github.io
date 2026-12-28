@@ -148,9 +148,9 @@
             <span class="chip">Client-side subset &middot; Zero upload</span>
           </div>
           <div class="tabs" role="tablist" aria-label="Sample configurations">
-            <button type="button" class="tab active" role="tab" onclick="selectSample('mcp', this)">mcp.json Config</button>
-            <button type="button" class="tab" role="tab" onclick="selectSample('python', this)">Python Script</button>
-            <button type="button" class="tab" role="tab" onclick="selectSample('clean', this)">Clean Example</button>
+            <button type="button" class="tab active" role="tab" aria-selected="true" onclick="selectSample('mcp', this)">mcp.json Config</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" onclick="selectSample('python', this)">Python Script</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" onclick="selectSample('clean', this)">Clean Example</button>
           </div>
         </div>
         <div class="scanner-grid">
@@ -386,8 +386,12 @@ function findLine(text, index) {
 }
 
 function selectSample(key, btn) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected', 'false');
+  });
   btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
   document.getElementById('code').value = SAMPLES[key] || '';
   runScan();
 }
@@ -395,8 +399,9 @@ function selectSample(key, btn) {
 function runScan() {
   const text = document.getElementById('code').value || '';
   const findings = [];
-  const pushFinding = (rule, severity, control, message, match, line) => {
-    findings.push({ rule, severity, control, message, redacted: redact(match), line });
+  const pushFinding = (rule, severity, control, message, match, line, labelOverride) => {
+    if (findings.length >= 25) return;
+    findings.push({ rule, severity, control, message, redacted: labelOverride || redact(match), line });
   };
 
   // Credential patterns
@@ -406,23 +411,25 @@ function runScan() {
     { id: 'SEC-GH-TOKEN', sev: 'CRITICAL', ctrl: 'SOC 2 CC6.1', msg: 'Repository access token pattern found', re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g },
     { id: 'PII-EMAIL', sev: 'MEDIUM', ctrl: 'GDPR Art. 32', msg: 'Email address present in config/source', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
     { id: 'PII-IBAN', sev: 'HIGH', ctrl: 'GDPR Art. 32', msg: 'IBAN-formatted account number detected', re: /\b[A-Z]{2}\d{2}[A-Z0-9]{11,26}\b/g },
-    { id: 'CODE-SHELL-TRUE', sev: 'HIGH', ctrl: 'SOC 2 CC7.1', msg: 'Shell execution flag enabled', re: /subprocess\.(?:run|Popen|call)\([^)]*shell\s*=\s*True/g },
-    { id: 'CFG-UNPINNED-NPX', sev: 'MEDIUM', ctrl: 'SOC 2 CC8.1', msg: 'Unpinned npx -y package execution', re: /"npx"[\s\S]{0,60}"-y"/g },
-    { id: 'CFG-AUTO-APPROVE', sev: 'MEDIUM', ctrl: 'SOC 2 CC6.3', msg: 'Automatic write-tool approval configured', re: /"autoApprove"\s*:\s*\[[^\]]+\]/g }
+    { id: 'CODE-SHELL-TRUE', sev: 'HIGH', ctrl: 'SOC 2 CC7.1', msg: 'Shell execution flag enabled', re: /subprocess\.(?:run|Popen|call)\([^)]*shell\s*=\s*True/g, label: 'shell=True' },
+    { id: 'CFG-UNPINNED-NPX', sev: 'MEDIUM', ctrl: 'SOC 2 CC8.1', msg: 'Unpinned npx -y package execution', re: /"npx"[\s\S]{0,60}"-y"/g, label: 'npx -y' },
+    { id: 'CFG-AUTO-APPROVE', sev: 'MEDIUM', ctrl: 'SOC 2 CC6.3', msg: 'Automatic write-tool approval configured', re: /"autoApprove"\s*:\s*\[[^\]]+\]/g, label: 'autoApprove' }
   ];
 
   for (const p of patterns) {
     let m;
     while ((m = p.re.exec(text)) !== null) {
-      pushFinding(p.id, p.sev, p.ctrl, p.msg, m[0], findLine(text, m.index));
+      pushFinding(p.id, p.sev, p.ctrl, p.msg, m[0], findLine(text, m.index), p.label);
       if (findings.length >= 25) break;
     }
+    if (findings.length >= 25) break;
   }
 
   // Luhn-validated payment number check
   const numRe = /\b(?:\d[ -]?){13,19}\b/g;
   let nm;
   while ((nm = numRe.exec(text)) !== null) {
+    if (findings.length >= 25) break;
     const digits = nm[0].replace(/[^\d]/g, '');
     if (luhnValid(digits)) {
       pushFinding('PII-CARD-LUHN', 'CRITICAL', 'GDPR Art. 32', 'Luhn-valid payment number placeholder detected', digits, findLine(text, nm.index));
@@ -434,7 +441,7 @@ function runScan() {
   const grade = score === 0 ? 'A+' : score <= 15 ? 'B' : score <= 40 ? 'C' : score <= 70 ? 'D' : 'F';
   const statusBadge = score === 0
     ? '<span class="badge badge-PASS">Pass</span>'
-    : `<span class="badge badge-${score >= 70 ? 'CRITICAL' : score >= 40 ? 'HIGH' : 'MEDIUM'}">Grade ${grade}</span>`;
+    : `<span class="badge badge-${score > 70 ? 'CRITICAL' : score > 40 ? 'HIGH' : 'MEDIUM'}">Grade ${grade}</span>`;
 
   lastReport = {
     tool: 'GuardRail Security — Browser Preview',
